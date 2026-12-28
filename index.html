@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Can you stop a hidden clock at 10.000 seconds? Play in your browser and challenge a friend to beat you in three.">
+<title>One Millisecond · Can you beat my time in three tries?</title>
+<meta property="og:title" content="One Millisecond · Beat my time in three tries">
+<meta property="og:description" content="Tap to start. The clock fades. Stop it on target. Play now in your browser.">
+<meta name="apple-itunes-app" content="app-id=6853068252">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgo8cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiByeD0iMTkwIiBmaWxsPSJibGFjayIvPgo8cGF0aCBkPSJNMjY3IDgyMkw0MDMgMjAySDUzNUwzOTkgODIyWiIgZmlsbD0iI2Y0ZjRlYyIvPgo8cGF0aCBkPSJNNDg5IDgyMkw2MjUgMjAySDc1N0w2MjEgODIyWiIgZmlsbD0iI2U0ZmYwMCIvPgo8L3N2Zz4K">
+<style>:root{color-scheme:dark;--volt:#e4ff00;--paper:#f4f4ec;--gray:#aaa;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:black;color:var(--paper)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{max-width:570px;min-height:100vh;height:100dvh;min-height:100svh;margin:auto;padding:max(14px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;user-select:none;touch-action:manipulation}
+button,input{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--volt)}
+header,#mode,#play{display:flex;align-items:center;justify-content:space-between}
+#mode{gap:9px;margin-left:-7px}
+header,#play,h1,#tries,label{font:600 13px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1px}
+#record,#tries,small,a{color:var(--gray)}
+main{display:grid;place-items:center;flex:1;cursor:pointer}
+#dial{width:100%;text-align:center;position:relative}
+h1{color:var(--volt);font-size:15px;margin:0 0 14px}
+#clock{font:500 min(26.5vw,150px,18vh)/1.1 ui-monospace,Menlo,monospace;letter-spacing:normal;font-variant-numeric:tabular-nums;padding-right:.065em}
+#scale{height:60px;position:relative;margin:20px auto}
+#ticks{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center}
+#ticks b{height:11px;width:1px;background:#414141}
+#ticks b:nth-child(5n+1){height:24px;background:#888}
+i{position:absolute;top:50%;transform:translate(-50%,-50%);width:3px;left:50%;height:100%;background:var(--volt)}
+#center{height:84%;width:2px;background:white}
+#other{height:64%;background:cyan}
+#error{font:bold 23px ui-monospace,monospace;color:var(--volt)}
+#note{margin:10px auto;font-size:17px}
+#tries{margin-top:22px;display:flex;gap:8px;justify-content:center}
+#tries span{padding:10px 8px;border:1px solid #333;border-radius:8px;letter-spacing:0}
+#tries .best{color:var(--volt);border-color:currentColor}
+#native:not([hidden]){display:block;text-align:center;padding:10px;color:var(--volt)}
+.running #native{visibility:hidden}
+footer{text-align:center}
+#secondary{margin-bottom:10px}
+#play{background:var(--volt);color:black;width:100%;height:62px;border-radius:14px;padding:0 22px;font-size:15px}
+#arrow{font-size:24px}
+.running :is(header,footer,#dial>*:not(#clock)){visibility:hidden}
+.running #clock{position:fixed;inset:0;display:grid;place-content:center}
+.running{cursor:pointer}
+dialog{background:#121212;color:var(--paper);width:min(420px,95vw);padding:24px;border:1px solid #333;border-radius:22px}
+dialog::backdrop{background:#000b}
+.close{float:right;font-size:28px;width:44px}
+dialog>button,#join{display:block;width:100%;text-align:left;padding:19px 0;border-top:1px solid #333}
+small{display:block;margin-top:6px}
+#join div{display:flex;margin-top:10px;gap:12px}
+#join button{color:var(--volt)}
+input{padding:10px;border-radius:8px;background:#262626;width:100%;min-width:0;cursor:text;user-select:text}
+@media(max-height:520px){body{height:auto}#scale{margin:2px auto}#clock{font-size:65px}}
+@media(prefers-reduced-motion:no-preference){#pin,#other{transition:left .45s cubic-bezier(.15,.83,.3,1)}}
+#dial,main{min-width:0}
+#clock{font-size:min(22vw,140px,18vh)}
+#mode{text-transform:uppercase;letter-spacing:1px}
+#note{line-height:1.35}
+@media(max-height:600px){#scale{height:44px;margin:6px auto}#secondary{margin-bottom:2px}#play{height:50px}#clock{font-size:min(22vw,15vh)}}
+@media(max-width:365px){body{padding-left:16px;padding-right:16px}#mode{gap:4px}header{font-size:11px}}
+
+#invitation{max-width:28ch;margin:0 auto 24px;font-size:clamp(17px,2.4vh,23px);line-height:1.28;letter-spacing:-.025em;font-weight:600}
+.apps{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;margin-top:8px}
+.apps a{padding:12px 4px;line-height:20px;text-underline-offset:4px}
+#download{color:var(--paper)}
+@media(max-height:700px){#invitation{font-size:16px;margin-bottom:12px}#scale{margin:8px auto;height:44px}#tries{margin-top:8px}.apps{margin-top:0}#clock{font-size:min(22vw,14vh)}}
+</style>
+
+
+</head>
+<body>
+<header><button id="mode" aria-label="Game modes"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgo8cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiByeD0iMTkwIiBmaWxsPSJibGFjayIvPgo8cGF0aCBkPSJNMjY3IDgyMkw0MDMgMjAySDUzNUwzOTkgODIyWiIgZmlsbD0iI2Y0ZjRlYyIvPgo8cGF0aCBkPSJNNDg5IDgyMkw2MjUgMjAySDc1N0w2MjEgODIyWiIgZmlsbD0iI2U0ZmYwMCIvPgo8L3N2Zz4K" alt="" width="34"><span id="label">Classic</span> <span aria-hidden="true">⌄</span></button><span id="record">Best —</span></header>
+<main>
+<section id="dial">
+  <p id="invitation" hidden></p>
+  <h1 id="goal">Target 10.000 s</h1>
+  <div id="clock">00.000</div>
+  <div id="scale"><div id="ticks"></div><i id="center"></i><i id="other" hidden></i><i id="pin"></i></div>
+  <div id="error" aria-live="polite"></div><div id="note">Clock hides at 02.000 s</div><div id="tries"></div>
+</section>
+</main>
+<footer><button id="secondary">Daily challenge</button><button id="play"><span id="action">Tap to start</span><span aria-hidden="true" id="arrow">↗</span></button><div class="apps"><a id="native" hidden>Open in app</a><a id="download" href="https://apps.apple.com/app/id6853068252">Get the iPhone app</a></div></footer>
+<dialog id="menu"><form method="dialog"><button class="close" aria-label="Close">×</button></form>
+<h2>One Millisecond</h2>
+<button id="classic"><span>Classic</span> <small>Unlimited attempts</small></button>
+<button id="daily"><span>Daily</span> <small>Three tries. New target at midnight UTC.</small></button>
+<form id="join"><label for="code">Duel code</label><div><input required id="code" placeholder="10000-9984-1234ABCD" maxlength="512" autocomplete="off"><button>Play</button></div></form>
+<a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></dialog>
+<script>
+// Generated by Tools/localize.js
+const reactions = [["Perfect","Right on the dot","Zero to spare","You caught it"],["One Millisecond","Off by one","One tiny tick","So close it hurts"],["Are you human?","Single digits","Faster than a blink","That was surgical"],["Ridiculously close","Photo finish","A hair away","Keep that rhythm"],["Almost there","One small adjustment","Within a heartbeat","You’re closing in"],["Go again","Try a steadier beat","Find your rhythm","Count it out"],["A whole second away","Did you skip a beat?","Try counting aloud","Take a breath"],["Were you even counting?","Did the phone fall asleep?","Wrong time zone?","Let’s call that practice"]];
+const strings = {
+  "Privacy": [
+    "Privacy",
+    "Privacidad",
+    "Confidentialité",
+    "Datenschutz",
+    "Privacidade"
+  ],
+  "Support": [
+    "Assistenza",
+    "Ayuda",
+    "Assistance",
+    "Hilfe",
+    "Ajuda"
+  ],
+  "Open in app": [
+    "Apri nell’app",
+    "Abrir en la app",
+    "Ouvrir dans l’appli",
+    "In App öffnen",
+    "Abrir no app"
+  ],
+  "Right on the dot": [
+    "In punto",
+    "Justo en el punto",
+    "Pile à l’heure",
+    "Punktlandung",
+    "Na mosca"
+  ],
+  "Zero to spare": [
+    "Nemmeno un millisecondo",
+    "Ni un milisegundo",
+    "Pas une milliseconde",
+    "Keine Abweichung",
+    "Nem um milissegundo"
+  ],
+  "You caught it": [
+    "Preso!",
+    "¡Lo clavaste!",
+    "En plein dans le mille",
+    "Volltreffer",
+    "Acertou em cheio"
+  ],
+  "Off by one": [
+    "Solo uno di scarto",
+    "A solo uno",
+    "À un près",
+    "Nur eins daneben",
+    "Por um só"
+  ],
+  "One tiny tick": [
+    "Un solo tic",
+    "Un solo tic",
+    "Un seul tic",
+    "Ein einziger Tick",
+    "Um só tique"
+  ],
+  "So close it hurts": [
+    "Fa quasi male",
+    "Tan cerca que duele",
+    "Si près, ça fait mal",
+    "So knapp, dass es wehtut",
+    "Tão perto que dói"
+  ],
+  "Single digits": [
+    "Una sola cifra",
+    "Una sola cifra",
+    "Un seul chiffre",
+    "Einstellig",
+    "Um só dígito"
+  ],
+  "Faster than a blink": [
+    "Meno di un battito di ciglia",
+    "Menos que un parpadeo",
+    "Moins qu’un clin d’œil",
+    "Kürzer als ein Blinzeln",
+    "Menos que um piscar"
+  ],
+  "That was surgical": [
+    "Precisione chirurgica",
+    "Precisión quirúrgica",
+    "Précision chirurgicale",
+    "Chirurgisch präzise",
+    "Precisão cirúrgica"
+  ],
+  "Photo finish": [
+    "Al fotofinish",
+    "Final de foto",
+    "Sur le fil",
+    "Fotofinish",
+    "Decidido na foto"
+  ],
+  "A hair away": [
+    "Per un capello",
+    "Por un pelo",
+    "À un cheveu",
+    "Um Haaresbreite",
+    "Por um triz"
+  ],
+  "Keep that rhythm": [
+    "Mantieni il ritmo",
+    "Sigue ese ritmo",
+    "Garde ce rythme",
+    "Halte den Rhythmus",
+    "Mantenha o ritmo"
+  ],
+  "One small adjustment": [
+    "Un piccolo ritocco",
+    "Un pequeño ajuste",
+    "Un petit ajustement",
+    "Ein kleiner Feinschliff",
+    "Um pequeno ajuste"
+  ],
+  "Within a heartbeat": [
+    "Meno di un battito",
+    "A un latido",
+    "À un battement près",
+    "Weniger als ein Herzschlag",
+    "A uma batida"
+  ],
+  "You’re closing in": [
+    "Ti avvicini",
+    "Te acercas",
+    "Ça se rapproche",
+    "Fast geschafft",
+    "Está chegando"
+  ],
+  "Try a steadier beat": [
+    "Prova un ritmo più regolare",
+    "Prueba un ritmo constante",
+    "Essaie un rythme régulier",
+    "Zähl gleichmäßiger",
+    "Tente um ritmo constante"
+  ],
+  "Find your rhythm": [
+    "Trova il tuo ritmo",
+    "Encuentra tu ritmo",
+    "Trouve ton rythme",
+    "Finde deinen Takt",
+    "Ache seu ritmo"
+  ],
+  "Count it out": [
+    "Conta fino alla fine",
+    "Sigue contando",
+    "Compte jusqu’au bout",
+    "Zähl mit",
+    "Continue contando"
+  ],
+  "A whole second away": [
+    "Almeno un secondo",
+    "Más de un segundo",
+    "Une seconde entière",
+    "Eine ganze Sekunde",
+    "Um segundo inteiro"
+  ],
+  "Did you skip a beat?": [
+    "Hai saltato un battito?",
+    "¿Te saltaste un tiempo?",
+    "Un temps de sauté ?",
+    "Takt verpasst?",
+    "Pulou uma batida?"
+  ],
+  "Try counting aloud": [
+    "Prova a contare a voce alta",
+    "Cuenta en voz alta",
+    "Compte à voix haute",
+    "Zähl mal laut",
+    "Conte em voz alta"
+  ],
+  "Take a breath": [
+    "Fai un respiro",
+    "Respira",
+    "Respire",
+    "Hol Luft",
+    "Respire"
+  ],
+  "Were you even counting?": [
+    "Ma stavi contando?",
+    "¿Estabas contando siquiera?",
+    "Tu comptais vraiment ?",
+    "Hast du überhaupt gezählt?",
+    "Você estava contando mesmo?"
+  ],
+  "Did the phone fall asleep?": [
+    "Si è addormentato il telefono?",
+    "¿Se durmió el móvil?",
+    "Le téléphone s’est endormi ?",
+    "Ist das Handy eingeschlafen?",
+    "O celular dormiu?"
+  ],
+  "Wrong time zone?": [
+    "Fuso orario sbagliato?",
+    "¿Otra zona horaria?",
+    "Mauvais fuseau horaire ?",
+    "Falsche Zeitzone?",
+    "Fuso horário errado?"
+  ],
+  "Let’s call that practice": [
+    "Era solo una prova",
+    "Era de práctica",
+    "C’était l’échauffement",
+    "Das war zum Aufwärmen",
+    "Foi só um treino"
+  ],
+  "Classic": [
+    "Classica",
+    "Clásico",
+    "Classique",
+    "Klassisch",
+    "Clássico"
+  ],
+  "Daily": [
+    "Giornaliera",
+    "Diario",
+    "Défi du jour",
+    "Täglich",
+    "Diário"
+  ],
+  "Duel": [
+    "Duello",
+    "Duelo",
+    "Duel",
+    "Duell",
+    "Duelo"
+  ],
+  "Best": [
+    "Record",
+    "Récord",
+    "Record",
+    "Rekord",
+    "Recorde"
+  ],
+  "Target": [
+    "Obiettivo",
+    "Objetivo",
+    "Objectif",
+    "Ziel",
+    "Meta"
+  ],
+  "Tap to start": [
+    "Tocca per iniziare",
+    "Toca para empezar",
+    "Toucher pour lancer",
+    "Zum Starten tippen",
+    "Toque para iniciar"
+  ],
+  "Try again": [
+    "Riprova",
+    "Reintentar",
+    "Réessayer",
+    "Nochmal",
+    "Tentar novamente"
+  ],
+  "Clock hides at": [
+    "Il tempo sparisce a",
+    "El reloj se oculta en",
+    "Le temps disparaît à",
+    "Anzeige aus bei",
+    "Relógio oculto em"
+  ],
+  "early": [
+    "in anticipo",
+    "antes",
+    "en avance",
+    "zu früh",
+    "antes"
+  ],
+  "late": [
+    "in ritardo",
+    "después",
+    "en retard",
+    "zu spät",
+    "depois"
+  ],
+  "Perfect": [
+    "Perfetto",
+    "Perfecto",
+    "Parfait",
+    "Perfekt",
+    "Perfeito"
+  ],
+  "Are you human?": [
+    "Sei umano?",
+    "¿Eres humano?",
+    "Tu es humain ?",
+    "Bist du ein Mensch?",
+    "Você é humano?"
+  ],
+  "Ridiculously close": [
+    "Per un soffio",
+    "Por un pelo",
+    "À un cheveu",
+    "Hauchdünn",
+    "Por um triz"
+  ],
+  "Almost there": [
+    "Ci sei quasi",
+    "Casi",
+    "Presque",
+    "Fast geschafft",
+    "Quase lá"
+  ],
+  "Go again": [
+    "Ancora un tentativo",
+    "Otra vez",
+    "Encore un essai",
+    "Noch ein Versuch",
+    "Mais uma vez"
+  ],
+  "Play": [
+    "Gioca",
+    "Jugar",
+    "Jouer",
+    "Spielen",
+    "Jogar"
+  ],
+  "Challenge a friend": [
+    "Sfida un amico",
+    "Reta a un amigo",
+    "Défier un ami",
+    "Freunde herausfordern",
+    "Desafiar um amigo"
+  ],
+  "Duel code": [
+    "Codice duello",
+    "Código de duelo",
+    "Code du duel",
+    "Duellcode",
+    "Código do duelo"
+  ],
+  "Beat me in three": [
+    "Battimi in tre tentativi",
+    "Supérame en tres intentos",
+    "Bats-moi en trois essais",
+    "Schlag mich in drei Versuchen",
+    "Me supere em três tentativas"
+  ],
+  "Tie": [
+    "Pareggio",
+    "Empate",
+    "Égalité",
+    "Unentschieden",
+    "Empate"
+  ],
+  "Won by": [
+    "Hai vinto di",
+    "Ganaste por",
+    "Gagné de",
+    "Gewonnen mit",
+    "Ganhou por"
+  ],
+  "Lost by": [
+    "Hai perso di",
+    "Perdiste por",
+    "Perdu de",
+    "Verloren mit",
+    "Perdeu por"
+  ],
+  "Beat": [
+    "Da battere",
+    "A superar",
+    "À battre",
+    "Zu schlagen",
+    "Supere"
+  ],
+  "Back tomorrow": [
+    "Torna domani",
+    "Vuelve mañana",
+    "À demain",
+    "Bis morgen",
+    "Volte amanhã"
+  ],
+  "Unlimited attempts": [
+    "Tentativi illimitati",
+    "Intentos ilimitados",
+    "Essais illimités",
+    "Unbegrenzte Versuche",
+    "Tentativas ilimitadas"
+  ],
+  "Three tries. New target at midnight UTC.": [
+    "Tre tentativi. Nuovo obiettivo a mezzanotte UTC.",
+    "Tres intentos. Nuevo objetivo a medianoche UTC.",
+    "Trois essais. Nouvel objectif à minuit UTC.",
+    "Drei Versuche. Neues Ziel um Mitternacht UTC.",
+    "Três tentativas. Nova meta à meia-noite UTC."
+  ],
+  "Three tries. Stop the hidden clock closer than me.": [
+    "Tre tentativi. Fermati più vicino al tempo di me.",
+    "Tres intentos. Acércate más que yo al objetivo.",
+    "Trois essais. Fais mieux que moi à l’aveugle.",
+    "Drei Versuche. Stoppe die unsichtbare Uhr genauer als ich.",
+    "Três tentativas. Pare o relógio oculto mais perto do alvo do que eu."
+  ],
+  "Get the iPhone app": [
+    "Scarica per iPhone",
+    "Descargar para iPhone",
+    "Télécharger sur iPhone",
+    "Für iPhone laden",
+    "Baixe para iPhone"
+  ],
+  "Match my perfect stop": [
+    "Eguaglia il mio tempo perfetto",
+    "Iguala mi tiempo perfecto",
+    "Égale mon temps parfait",
+    "Triff die Zeit genau wie ich",
+    "Iguale meu tempo perfeito"
+  ],
+  "Game modes": [
+    "Modalità di gioco",
+    "Modos de juego",
+    "Modes de jeu",
+    "Spielmodi",
+    "Modos de jogo"
+  ],
+  "Close": [
+    "Chiudi",
+    "Cerrar",
+    "Fermer",
+    "Schließen",
+    "Fechar"
+  ],
+  "Daily challenge": [
+    "Sfida giornaliera",
+    "Reto diario",
+    "Défi du jour",
+    "Tägliche Aufgabe",
+    "Desafio diário"
+  ],
+  "Check the duel code.": [
+    "Controlla il codice duello.",
+    "Comprueba el código de duelo.",
+    "Vérifie le code du duel.",
+    "Prüfe den Duellcode.",
+    "Confira o código do duelo."
+  ],
+  "Copied": [
+    "Copiato",
+    "Copiado",
+    "Copié",
+    "Kopiert",
+    "Copiado"
+  ],
+  "Round interrupted. Tap to restart.": [
+    "Partita interrotta. Tocca per riprovare.",
+    "Partida interrumpida. Toca para reiniciar.",
+    "Partie interrompue. Touche pour recommencer.",
+    "Unterbrochen. Zum Neustart tippen.",
+    "Partida interrompida. Toque para reiniciar."
+  ]
+};
+
+// @ts-check
+'use strict';
+const targets = [7777,3141,11111,4200,6969,12345,1000,9999,5000,8765,2222,13579,3333,8888];
+const utcDay = () => Math.floor(Date.now()/86400000);
+const format = ms => (ms/1000).toFixed(3).padStart(6,'0');
+function parseCode(value) {
+  if (value.trim()!==value || !/^\d{4,5}-\d{1,5}-[0-9a-f]{8}$/i.test(value)) return null;
+  const [a,b,id] = value.split('-');
+  const target=Number(a), time=Number(b);
+  if(String(target)!==a || String(time)!==b)return null;
+  return target >= 1000 && target <= 60000 ? {target,time,token:target+'-'+time+'-'+id.toUpperCase()} : null;
+}
+// Fixed, symmetric scale. Magnify near misses and compress very large ones.
+function scaleOffset(ms) {
+  return Math.sign(ms)*Math.log1p(Math.abs(ms)/10)/Math.log(10001);
+}
+function makeCode(target,time) {
+  const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
+  return [target,time,id].join('-');
+}
+if (typeof module !== 'undefined') module.exports = {scaleOffset,targets,format,parseCode,makeCode};
+if (typeof document !== 'undefined') main();
+function main(){
+  const el = id => /** @type {HTMLElement} */ (document.getElementById(id));
+  const menu = /** @type {HTMLDialogElement} */ (el('menu'));
+  const input = /** @type {HTMLInputElement} */ (el('code'));
+  const set = (id,text) => { el(id).textContent = text; };
+  const lang = navigator.language.slice(0,2);
+  const column = ['it','es','fr','de','pt'].indexOf(lang);
+  const tr = key => strings[key]?.[column] || key;
+  document.documentElement.lang = column < 0 ? 'en' : lang;
+  document.querySelectorAll('dialog span,dialog small,dialog label,#join button,dialog a,#action,#download').forEach(node=>{
+    node.textContent=tr(node.textContent);
+  });
+  document.querySelectorAll('[aria-label]').forEach(node=>node.setAttribute('aria-label',tr(node.getAttribute('aria-label'))));
+  const path = new URL(location.href);
+  const code = path.searchParams.get('d') || '';
+  const rival = parseCode(code);
+  const day = utcDay();
+  if(rival) {
+    const native=/** @type {HTMLAnchorElement} */ (el('native'));
+    native.href='onemillisecond://play?d='+rival.token;
+    native.hidden=false;
+    native.textContent=tr('Open in app');
+  }
+  if(rival){
+    el('invitation').hidden=false;
+    set('invitation',tr('Three tries. Stop the hidden clock closer than me.'));
+  }
+  const daily = !rival && path.searchParams.has('daily');
+  const target = rival ? rival.target : daily ? targets[day%targets.length] : 10000;
+  const key = rival ? 'duel.'+rival.token : daily ? 'daily.'+day : 'classic';
+  const limit = daily || rival ? 3 : Infinity;
+  const difference = t => Math.abs(t-target);
+  let history = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '[]');
+    if(Array.isArray(saved)) history = saved.filter(t=>Number.isInteger(t) && t>=0 && t<=99999).slice(0,limit);
+  } catch {}
+  const best = () => history.reduce((a,b)=>difference(b)<difference(a)?b:a);
+  let start = null, last = -Infinity, animation = 0, share = '';
+  const complete = () => history.length>=limit;
+  function refreshHeader(){
+    set('label',tr(rival?'Duel':daily?'Daily':'Classic'));
+    set('record',limit===3 ? history.length+' / 3' : tr('Best')+'  '+(history.length ? difference(best())+' ms':'—'));
+  }
+  function navigate(query) {
+    path.search=query;
+    location.assign(path.href);
+  }
+  el('mode').onclick=()=>menu.showModal();
+  el('classic').onclick=()=>navigate('');
+  el('daily').onclick=()=>navigate('daily');
+  input.oninput=()=>input.setCustomValidity('');
+  el('join').onsubmit=e=>{
+    e.preventDefault();
+    const pasted=input.value.trim();
+    const value=pasted.match(/(?:^|(?:[?&]d=|\s))(\d{4,5}-\d{1,5}-[0-9a-f]{8})(?=$|[&\s])/i)?.[1] || pasted;
+    if(parseCode(value)) navigate('d='+value);
+    else {input.setCustomValidity(tr('Check the duel code.'));input.reportValidity();}
+  };
+  for(let i=0;i<61;i++) el('ticks').append(document.createElement('b'));
+  set('goal',tr('Target')+'  '+format(target)+' s');
+  const hide = Math.min(2000,Math.floor(target/3));
+  set('note',rival ? (difference(rival.time)===0?tr('Match my perfect stop'):tr('Beat')+' '+difference(rival.time)+' ms') : tr('Clock hides at')+' '+format(hide)+' s');
+  set('secondary',tr(limit===3 ? 'Classic' : 'Daily challenge'));
+  let lastPhrase='';
+  function result(time){
+    refreshHeader();
+    el('invitation').hidden=true;
+    const shown=complete()?best():time;
+    const d=shown-target;
+    const pos = n => (50+48*scaleOffset(n))+'%';
+    el('pin').style.left=pos(d);
+    if(rival){el('other').hidden=false;el('other').style.left=pos(rival.time-target);}
+    set('clock',format(shown));
+    set('error',Math.abs(d)+' ms'+(d===0?'':' '+tr(d<0?'early':'late')));
+    const band=[1,2,10,50,250,1000,2000,Infinity].findIndex(bound=>Math.abs(d)<bound);
+    const choices=reactions[band].filter(key=>key!==lastPhrase);
+    lastPhrase=choices[Math.floor(Math.random()*choices.length)];
+    let note=tr(lastPhrase);
+    if(complete() && rival){
+      const lead=difference(rival.time)-Math.abs(d);
+      note=lead===0?tr('Tie'):tr(lead>0?'Won by':'Lost by')+' '+Math.abs(lead)+' ms';
+    } else if(complete()) note=tr('Best')+' · '+tr('Back tomorrow');
+    else if(rival) note=(difference(rival.time)===0?tr('Match my perfect stop'):tr('Beat')+' '+difference(rival.time)+' ms');
+    set('note',note);
+    if(limit===3){
+      set('tries','');
+      history.forEach((value,i)=>{
+        const cell=document.createElement('span');
+        cell.textContent=(i+1)+' · '+format(value);
+        if(value===best()) cell.className='best';
+        el('tries').append(cell);
+      });
+    }
+    set('action',tr(complete()?'Classic':'Try again'));
+    set('arrow','↻');
+    set('secondary',tr('Challenge a friend')+'  ↗');
+    share=makeCode(target,shown);
+  }
+  function frame(){
+    const elapsed=Math.round(performance.now()-start);
+    const t=Math.min(1,Math.max(0,(elapsed-hide)/180));
+    el('clock').style.opacity=String(1-t*t*(3-2*t));
+    if(t===1){set('clock','');return;}
+    set('clock',format(Math.min(hide,Math.max(0,elapsed))));
+    animation=requestAnimationFrame(frame);
+  }
+  function interrupt(){
+    if(start===null)return;
+    cancelAnimationFrame(animation);
+    el('clock').style.opacity='1';
+    start=null;
+    document.body.classList.remove('running');
+    set('clock','00.000');
+    set('error','');
+    set('note',tr('Round interrupted. Tap to restart.'));
+    share='';
+    set('secondary',tr(limit===3?'Classic':'Daily challenge'));
+    set('action',tr('Tap to start'));
+  }
+  function tap(stamp){
+    if(menu.open || stamp-last<320)return;
+    if(daily && day!==utcDay()){location.reload();return;}
+    if(complete()){navigate('');return;}
+    if(start===null){
+      start=stamp;
+      document.body.classList.add('running');
+      el('pin').style.left='50%';
+      el('other').hidden=true;
+      frame();
+    }else{
+      const time=Math.round(stamp-start);
+      if(time<0 || time>99999){interrupt();return;}
+      last=stamp;
+      cancelAnimationFrame(animation);
+    el('clock').style.opacity='1';
+      document.body.classList.remove('running');
+      start=null;
+      history.push(time);
+      if(limit===Infinity) history=[best()];
+      try {localStorage.setItem(key,JSON.stringify(history));}catch{}
+      result(time);
+    }
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0 || menu.open)return;
+    if(start===null && /** @type {Element} */ (e.target).closest('header,#secondary,dialog,a'))return;
+    e.preventDefault();
+    tap(e.timeStamp);
+  });
+  document.addEventListener('keydown',e=>{
+    if(menu.open || e.repeat || !['Space','Enter'].includes(e.code))return;
+    if(start===null && /** @type {Element} */ (e.target).closest('button,a'))return;
+    e.preventDefault();
+    tap(e.timeStamp);
+  });
+  el('play').onclick=e=>{if(e.detail===0)tap(e.timeStamp);};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
+  el('secondary').onclick=async()=>{
+    if(!share){navigate(limit===3?'':'daily');return;}
+    const url=new URL(location.href);
+    url.search='d='+share;
+    const text='One Millisecond · '+format(parseCode(share).time)+' → '+format(target)+' s. '+tr('Beat me in three')+'!';
+    try {
+      if(navigator.share && location.protocol==='https:') await navigator.share({text,url:url.href});
+      else {
+        const payload=location.protocol!=='https:' ? share : url.href;
+        await navigator.clipboard.writeText(payload);
+        set('secondary',tr('Copied')+' ✓');
+      }
+    } catch(e){if(e.name!=='AbortError')window.prompt(tr('Duel code'),share);}
+  };
+  window.addEventListener('pageshow', event=>{if(event.persisted)location.reload();});
+  window.addEventListener('storage', event=>{if(event.key===key && limit===3)location.reload();});
+  refreshHeader();
+  if(code && !rival) {
+    menu.showModal();
+    input.value=code.slice(0,24);
+    input.setCustomValidity(tr('Check the duel code.'));
+    input.reportValidity();
+  }
+  if(history.length && limit===3) result(history[history.length-1]);
+}
+
+</script></body>
+</html>
